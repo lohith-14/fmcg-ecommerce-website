@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Shopping Cart</title>
+  <style>
+  body { 
+        font-family: Arial, sans-serif;
+        margin: 20px;
+        }
+  		.navbar{
+        background: #282c34; 
+        color: white; 
+        padding: 15px; 
+        display: flex; 
+        justify-content: space-between; 
+        align-items: center;
+        }
+        .navbar div{
+        font-size: 24px; 
+        font-weight: bold; 
+        cursor: pointer;
+        }
+        .navbar button{
+        padding: 8px 16px; 
+        font-size: 16px; 
+        cursor: pointer;
+        background-color: orange;
+        }
+        #buy-btn{
+        background-color: orange;
+        border-radius:10px;
+        border: none;
+        padding: 8px; 
+        margin-top: 5px; 
+        box-sizing: border-box;
+        cursor: pointer;
+        }
+        </style>
+</head>
+<body>
+  <nav class="navbar" >
+  <div onclick="window.location.href='index.html'">
+    MSR Products
+  </div>
+  <button onclick="window.location.href='cart.html'">
+    View Cart
+  </button>
+</nav>
+
+  <h1>Your Cart</h1>
+  <div id="cart-items"></div>
+  <h3>Total: &#8377<span id="total-amount">0</span></h3>
+  <button id="buy-btn">Buy Now</button>
+
+  <script>
+    async function fetchCart() {
+      const res = await fetch('/api/cart');
+      const items = await res.json();
+      return items;
+    }
+
+    async function fetchProduct(id) {
+      const res = await fetch(`/api/products/${id}`);
+      return await res.json();
+    }
+
+    async function renderCart() {
+      const cart = await fetchCart();
+      const container = document.getElementById('cart-items');
+      container.innerHTML = '';
+      let total = 0;
+
+      for (const item of cart) {
+        const p = await fetchProduct(item.productId);
+        const subtotal = p.price * item.quantity;
+        total += subtotal;
+        const div = document.createElement('div');
+        div.innerHTML = `
+          <h3>${p.name}</h3>
+          <p>Price: &#8377 ${p.price.toFixed(2)}</p>
+          <p>Quantity: ${item.quantity}</p>
+          <p>Subtotal: &#8377 ${subtotal.toFixed(2)}</p>
+          <button onclick="removeFromCart(${item.productId})" style="background-color: red; color: white; border: none; padding: 5px 10px; cursor: pointer;">Remove</button>
+          <hr/>
+        `;
+        container.appendChild(div);
+      }
+
+      document.getElementById('total-amount').textContent = total.toFixed(2);
+    }
+
+    document.getElementById('buy-btn').onclick = async () => {
+      const res = await fetch('/api/cart/buy', {method: 'POST'});
+      alert(await res.text());
+      window.location.href = 'index.html';
+    };
+    async function removeFromCart(productId) {
+    	  const response = await fetch(`/api/cart/remove?productId=${productId}`, { method: 'POST' });
+    	  if (response.ok) {
+    	    alert('Product removed from cart!');
+    	    renderCart(); // Refresh cart contents
+    	  } else {
+    	    alert('Failed to remove product.');
+    	  }
+    	}
+
+    renderCart();
+  </script>
+</body>
+</html>

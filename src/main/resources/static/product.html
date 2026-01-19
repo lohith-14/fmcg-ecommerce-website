@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Product Details</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+    }
+    .navbar{
+        background: #282c34; 
+        color: white; 
+        padding: 15px; 
+        display: flex; 
+        justify-content: space-between; 
+        align-items: center;
+        }
+        .navbar div{
+        font-size: 24px; 
+        font-weight: bold; 
+        cursor: pointer;
+        }
+        .navbar button{
+        padding: 8px 16px; 
+        font-size: 16px; 
+        cursor: pointer;
+        background-color: orange;
+        }
+    
+    .image-container {
+  		display: flex;
+  		justify-content: center; 
+ 		align-items: center;      
+ 		height: 500px;            
+	}
+
+	.image-container img {
+  		max-width: 100%;
+  		height: 500px;
+  		object-fit:contain; 
+	}
+    label, input, button {
+      display: block;
+      margin-top: 10px;
+      font-size: 16px;
+    }
+    input[type=number] {
+      width: 60px;
+      padding: 5px;
+    }
+    button {
+      padding: 10px 20px;
+      cursor: pointer;
+      margin-right: 10px;
+      margin-top: 15px;
+    }
+    #product-detail button{
+    background-color: orange;
+        border-radius:10px;
+        border: none;
+        padding: 8px; 
+        margin-top: 5px; 
+        box-sizing: border-box;
+        cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar" >
+  <div onclick="window.location.href='index.html'">
+    MSR Products
+  </div>
+  <button onclick="window.location.href='cart.html'">
+    View Cart
+  </button>
+</nav>
+
+  <div id="product-detail">
+   
+  </div>
+
+  <script>
+    // Parse `id` from URL
+    const params = new URLSearchParams(window.location.search);
+    const productId = params.get('id');
+
+    if (!productId) {
+      document.getElementById('product-detail').innerHTML = '<p>Product ID missing in URL.</p>';
+    } else {
+      fetchProduct(productId)
+        .then(renderProduct)
+        .catch(err => {
+          document.getElementById('product-detail').innerHTML = `<p>Error: ${err.message}</p>`;
+        });
+    }
+
+    async function fetchProduct(id) {
+      const response = await fetch(`/api/products/${id}`);
+      if (!response.ok) {
+        throw new Error('Product not found');
+      }
+      return await response.json();
+    }
+
+    function renderProduct(p) {
+      document.getElementById('product-detail').innerHTML = `
+        <h1>${p.name}</h1>
+        <div class="image-container">
+        <img src="${p.imageUrl}" alt="${p.name}" />
+      </div>
+        
+        <p>${p.description}</p>
+        <p>Price: &#8377 ${p.price.toFixed(2)}</p>
+        <p>Available Quantity: ${p.quantity}</p>
+        <label for="qty">Quantity:</label>
+        <input type="number" id="qty" name="qty" value="1" min="1" max="${p.quantity}" />
+        <div>
+          <button id="add-cart">Add to Cart</button>
+          <button id="buy-now">Buy Now</button>
+        </div>
+      `;
+
+      document.getElementById('add-cart').onclick = async () => {
+        const qty = parseInt(document.getElementById('qty').value);
+        if (qty < 1 || qty > p.quantity) {
+          alert('Please enter a valid quantity');
+          return;
+        }
+        await fetch(`/api/cart/add?productId=${p.id}&quantity=${qty}`, { method: 'POST' });
+        alert('Added to cart!');
+      };
+
+      document.getElementById('buy-now').onclick = async () => {
+        const qty = parseInt(document.getElementById('qty').value);
+        if (qty < 1 || qty > p.quantity) {
+          alert('Please enter a valid quantity');
+          return;
+        }
+        await fetch(`/api/cart/add?productId=${p.id}&quantity=${qty}`, { method: 'POST' });
+        const response = await fetch('/api/cart/buy', { method: 'POST' });
+        alert(await response.text());
+        window.location.href = 'index.html';
+      };
+    }
+  </script>
+</body>
+</html>
